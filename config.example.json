@@ -1,0 +1,10 @@
+{
+  "golden_key": "",
+  "title_separator": "🌌💙",
+  "topup_fee_percent": 3.0,
+  "withdraw_fee_percent": 3.0,
+  "min_safe_price_rub": 100,
+  "check_interval_min": 30,
+  "dry_run": false,
+  "discord_webhook_url": ""
+}
