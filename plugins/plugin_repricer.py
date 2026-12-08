@@ -188,6 +188,27 @@ def toggle_background_loop(brain: CoreBrain) -> None:
     print_status(f"Фоновый авто-цикл запущен (интервал: каждые {interval} мин).", "ok")
 
 
+def _fetch_profile_lots(brain: CoreBrain) -> list[dict[str, str]]:
+    import re
+    from bs4 import BeautifulSoup
+    acc = brain.ensure_account()
+    uid = acc.get("user_id") if isinstance(acc, dict) else getattr(acc, "id", None)
+    if not uid:
+        return []
+    sess = brain._get_fp_session()
+    resp = sess.get("https:"+chr(47)*2+"funpay.com"+chr(47)+"users"+chr(47)+f"{uid}"+""+chr(47), timeout=20)
+    if resp.status_code != 200:
+        return []
+    soup = BeautifulSoup(resp.text, "html.parser")
+    out = []
+    for a in soup.select("a.tc-item[href*=offer]"):
+        m = re.search(r"offer=([0-9]+)", a.get("href", ""))
+        if not m:
+            continue
+        t_el = a.select_one(".tc-desc-text")
+        out.append({"lot_id": m.group(1), "title": t_el.get_text(strip=True) if t_el else "", "description": ""})
+    return out
+
 def sync_missing_lots(brain: CoreBrain) -> None:
     brain.reload_config()
     ensure_csv_exists(brain.root)
@@ -195,7 +216,7 @@ def sync_missing_lots(brain: CoreBrain) -> None:
     separator = str(brain.config.get("title_separator", " - "))
 
     with spinner_status("Получение списка ваших лотов с витрины FunPay..."):
-        lots = brain.fetch_my_lots()
+        lots = _fetch_profile_lots(brain)
 
     new_lots = [lot for lot in lots if str(lot.get("lot_id", "")).strip() not in existing_ids]
     if not new_lots:
